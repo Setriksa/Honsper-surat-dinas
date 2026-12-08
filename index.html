@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Surat Honpers</title>
+<meta name="theme-color" content="#14365d">
+<meta name="description" content="Aplikasi pembuat surat Honpers (Word & PDF)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surat Honpers">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #eef1f5; font-family: Arial, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .bar { display: flex; align-items: center; gap: 10px; background: #14365d; color: #fff;
+         padding: calc(env(safe-area-inset-top) + 6px) 12px 6px; font-size: 14px; }
+  .bar img { width: 26px; height: 26px; border-radius: 6px; }
+  .bar b { flex: 1; }
+  .bar a, .bar button { color: #fff; background: rgba(255,255,255,.15); border: 0; border-radius: 5px;
+         padding: 5px 9px; font-size: 12px; text-decoration: none; cursor: pointer; }
+  #install { display: none; background: #c41e24; }
+  iframe { flex: 1; width: 100%; border: 0; background: #eef1f5; }
+  #loading { position: fixed; inset: 60px 0 0 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: center; color: #14365d; gap: 12px; pointer-events: none; }
+  .spin { width: 34px; height: 34px; border: 4px solid #c9d3df; border-top-color: #14365d; border-radius: 50%;
+          animation: s 0.9s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <img src="icons/icon-192.png" alt="">
+    <b>Surat Honpers</b>
+    <button id="install">Instal</button>
+    <button onclick="muatUlang()">⟳</button>
+    <a id="langsung" href="#" target="_blank" rel="noopener" title="Pakai ini kalau halaman tidak tampil / diminta login">Buka langsung</a>
+  </div>
+  <div id="loading"><div class="spin"></div><div>Memuat aplikasi…</div></div>
+  <iframe id="app" title="Aplikasi Surat Honpers" allow="clipboard-write"></iframe>
+
+<script>
+  // URL web app Apps Script (deployment /exec)
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbyKgItnKPJwaBtK59MvhR9iYdCSFhXisY8l4DQvtXAgOY702RRt2BqbfCL_slEldMgWsw/exec';
+
+  var frame = document.getElementById('app');
+  document.getElementById('langsung').href = APP_URL;
+  frame.addEventListener('load', function () { document.getElementById('loading').style.display = 'none'; });
+  function muatUlang() { document.getElementById('loading').style.display = 'flex'; frame.src = APP_URL + '?t=' + Date.now(); }
+  frame.src = APP_URL;
+
+  // Tombol "Instal" (Chrome/Edge di PC & Android)
+  var promptEvt = null, btn = document.getElementById('install');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptEvt = e; btn.style.display = 'inline-block'; });
+  btn.addEventListener('click', function () { if (promptEvt) { promptEvt.prompt(); promptEvt = null; btn.style.display = 'none'; } });
+  window.addEventListener('appinstalled', function () { btn.style.display = 'none'; });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
