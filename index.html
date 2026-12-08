@@ -16,6 +16,7 @@
 <style>
   html, body { margin: 0; height: 100%; background: #eef1f5; font-family: Arial, sans-serif; }
   body { display: flex; flex-direction: column; }
+  body.cadangan-off .bar, body.cadangan-off iframe { display: none; }
   .bar { display: flex; align-items: center; gap: 10px; background: #14365d; color: #fff;
          padding: calc(env(safe-area-inset-top) + 6px) 12px 6px; font-size: 14px; }
   .bar img { width: 26px; height: 26px; border-radius: 6px; }
@@ -42,7 +43,7 @@
   #gagal .btn.dua { background: #e3ecf7; color: #14365d; }
 </style>
 </head>
-<body>
+<body class="cadangan-off">
   <div class="bar">
     <img src="icons/icon-192.png" alt="">
     <b>Surat Honpers</b>
@@ -72,6 +73,64 @@
   // URL web app Apps Script (deployment /exec)
   var APP_URL = 'https://script.google.com/macros/s/AKfycbyKgItnKPJwaBtK59MvhR9iYdCSFhXisY8l4DQvtXAgOY702RRt2BqbfCL_slEldMgWsw/exec';
 
+  // ================= MODE UTAMA: tanpa bingkai =================
+  // Form diambil langsung dari Apps Script lalu ditampilkan di halaman ini. Panggilan ke server
+  // dikirim TANPA cookie Google (seperti tab Samaran), jadi tidak terganggu akun Google di HP.
+  function panggil(fn, args) {
+    return fetch(APP_URL, {
+      method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'Gagal');
+      return j.result;
+    });
+  }
+  // Pengganti google.script.run (dipakai oleh form apa adanya)
+  function pelari() {
+    var ok = null, gagal = null, api = {};
+    api.withSuccessHandler = function (f) { ok = f; return px; };
+    api.withFailureHandler = function (f) { gagal = f; return px; };
+    var px = new Proxy(api, { get: function (t, k) {
+      if (k in t) return t[k];
+      return function () {
+        var args = Array.prototype.slice.call(arguments);
+        panggil(k, args).then(function (r) { if (ok) ok(r); })
+          .catch(function (e) { if (gagal) gagal(e); else console.error(e); });
+      };
+    } });
+    return px;
+  }
+  var KEPALA = '<title>Surat Honpers</title><link rel="manifest" href="manifest.webmanifest">' +
+    '<link rel="icon" type="image/png" href="favicon.png">' +
+    '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">' +
+    '<meta name="theme-color" content="#14365d"><meta name="apple-mobile-web-app-capable" content="yes">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<style>#pwaInstal{position:fixed;right:12px;bottom:12px;z-index:99;display:none;background:#c41e24;color:#fff;border:0;' +
+    'border-radius:20px;padding:10px 16px;font:bold 13px Arial;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}</style>';
+  var EKOR = '<button id="pwaInstal">⬇ Instal aplikasi</button><script>(function(){var ev=null,b=document.getElementById("pwaInstal");' +
+    'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();ev=e;b.style.display="block";});' +
+    'b.onclick=function(){if(ev){ev.prompt();ev=null;b.style.display="none";}};' +
+    'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");})();<\/script>';
+
+  var sudah = false;
+  function modeLangsung() {
+    var batas = new Promise(function (_, tolak) { setTimeout(function () { tolak(new Error('waktu habis')); }, 12000); });
+    var ambil = fetch(APP_URL + '?mode=ui', { credentials: 'omit', redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+    Promise.race([ambil, batas]).then(function (html) {
+      if (html.indexOf('Aplikasi Surat Honpers') < 0 || html.indexOf('google.script.run') < 0) throw new Error('bukan form');
+      if (sudah) return; sudah = true;
+      window.google = { script: { get run() { return pelari(); } } };
+      html = html.replace(/<head>/i, '<head>' + KEPALA).replace(/<\/body>/i, EKOR + '</body>');
+      document.open(); document.write(html); document.close();
+    }).catch(function (e) {
+      console.warn('Mode langsung gagal, pakai mode bingkai:', e);
+      if (!sudah) { sudah = true; modeBingkai(); }
+    });
+  }
+
+  // ================= MODE CADANGAN: bingkai (iframe) =================
   var frame = document.getElementById('app');
   document.getElementById('langsung').href = APP_URL;
   document.getElementById('langsung2').href = APP_URL;
@@ -103,8 +162,12 @@
     frame.src = APP_URL + '?t=' + Date.now();
     cekSiap();
   }
-  frame.src = APP_URL;
-  cekSiap();
+  function modeBingkai() {
+    document.body.classList.remove('cadangan-off');
+    frame.src = APP_URL;
+    cekSiap();
+  }
+  modeLangsung();
 
   // Tombol "Instal" (Chrome/Edge di PC & Android)
   var promptEvt = null, btn = document.getElementById('install');
@@ -113,6 +176,7 @@
   window.addEventListener('appinstalled', function () { btn.style.display = 'none'; });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  // (tombol Instal & service worker untuk mode langsung ikut disisipkan di EKOR)
 </script>
 </body>
 </html>
