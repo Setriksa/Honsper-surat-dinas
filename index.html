@@ -9,27 +9,12 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>
- body{margin:0;font-family:Arial,sans-serif;background:#f7f5f0;color:#14365d;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px;box-sizing:border-box}
- img{width:180px;height:180px;border-radius:24px}
- a,button{display:inline-block;margin:8px;padding:14px 28px;border-radius:10px;border:0;font-size:17px;font-weight:bold;text-decoration:none;cursor:pointer}
- .buka{background:#14365d;color:#fff}.instal{background:#f28c28;color:#fff;display:none}
- p{color:#555;max-width:420px}
-</style>
+<style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style>
 </head>
 <body>
- <img src="icons/icon-512.png" alt="Honpers">
- <h2>Surat Honpers</h2>
- <div><a class="buka" id="buka" href="#">Buka Aplikasi</a><button class="instal" id="install">Instal Aplikasi</button></div>
- <p id="info">Membuka aplikasi...</p>
+<iframe id="app" allow="clipboard-write"></iframe>
 <script>
- var APP_URL='https://script.google.com/macros/s/AKfycbyKgItnKPJwaBtK59MvhR9iYdCSFhXisY8l4DQvtXAgOY702RRt2BqbfCL_slEldMgWsw/exec';
- document.getElementById('buka').href=APP_URL;
- var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- if(standalone){location.replace(APP_URL);}else{document.getElementById('info').textContent='Klik Instal Aplikasi untuk memasang di komputer/HP. Di iPhone: Bagikan > Tambahkan ke Layar Utama.';}
- var ev=null,b=document.getElementById('install');
- addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;b.style.display='inline-block';});
- b.onclick=function(){if(ev){ev.prompt();ev=null;b.style.display='none';}};
+ document.getElementById('app').src='https://script.google.com/macros/s/AKfycbyKgItnKPJwaBtK59MvhR9iYdCSFhXisY8l4DQvtXAgOY702RRt2BqbfCL_slEldMgWsw/exec';
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
